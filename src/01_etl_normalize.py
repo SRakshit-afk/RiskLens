@@ -22,7 +22,15 @@ with sqlite3.connect(db_path) as conn:
         chunk['id'] = pd.to_numeric(chunk['id'], errors='coerce')
         chunk = chunk.dropna(subset=['id']) # Only drop if the main ID is missing
         
-        # Create a synthetic customer_id since the original is scrubbed for privacy
+        # NOTE: The Lending Club dataset does not expose a real borrower-level
+        # identifier (member_id is scrubbed for privacy), so there is no way to
+        # link multiple loans back to the same person. customer_id is therefore
+        # set equal to loan_id, making this a synthetic 1:1 "customer" per loan
+        # rather than a true 1:many customer-to-loans relationship. The schema
+        # is still split into customers/loans/loan_status tables to mirror how
+        # a real banking data warehouse would be structured and to practice
+        # joins across normalized tables — but this dataset cannot support
+        # genuine repeat-customer analysis. See README > Limitations.
         chunk['customer_id'] = chunk['id']
         
         # 2. Build the CUSTOMERS table

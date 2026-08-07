@@ -42,9 +42,9 @@ def load_ml_artifacts():
 model, scaler, model_columns = load_ml_artifacts()
 
 @st.cache_data
-def run_query(query):
+def run_query(query, params=None):
     with sqlite3.connect('risklens.db') as conn:
-        return pd.read_sql(query, conn)
+        return pd.read_sql(query, conn, params=params)
 
 # 3. Fetch Filter Options from Database
 years_df = run_query("SELECT DISTINCT SUBSTR(issue_date, -4) AS year FROM loans WHERE issue_date IS NOT NULL ORDER BY year DESC")
@@ -81,12 +81,22 @@ with tab1:
         sel_region = st.selectbox("Region", ["All"] + regions_df['region'].tolist())
 
     conditions = []
-    if sel_year != "All": conditions.append(f"l.issue_date LIKE '%{sel_year}'")
-    if sel_term != "All": conditions.append(f"l.term_months = '{sel_term}'")
-    if sel_purpose != "All": conditions.append(f"l.purpose = '{sel_purpose}'")
-    if sel_region != "All": conditions.append(f"c.region = '{sel_region}'")
-    
+    params = []
+    if sel_year != "All":
+        conditions.append("l.issue_date LIKE ?")
+        params.append(f"%{sel_year}")
+    if sel_term != "All":
+        conditions.append("l.term_months = ?")
+        params.append(sel_term)
+    if sel_purpose != "All":
+        conditions.append("l.purpose = ?")
+        params.append(sel_purpose)
+    if sel_region != "All":
+        conditions.append("c.region = ?")
+        params.append(sel_region)
+
     where_clause = " AND ".join(conditions) if conditions else "1=1"
+    params = tuple(params)
 
     st.divider()
     st.subheader("High-Level Metrics")
@@ -101,7 +111,7 @@ with tab1:
     JOIN customers c ON l.customer_id = c.customer_id
     WHERE {where_clause}
     """
-    kpi_data = run_query(kpi_query).iloc[0]
+    kpi_data = run_query(kpi_query, params).iloc[0]
     
     kpi1, kpi2, kpi3 = st.columns(3)
     kpi1.metric(label="Total Analyzed Loans", value=format_number(kpi_data['total_loans']).replace('$', ''))
@@ -125,7 +135,7 @@ with tab1:
     ORDER BY default_rate_pct DESC
     LIMIT 15;
     """
-    df_risk = run_query(region_query)
+    df_risk = run_query(region_query, params)
     
     col1, col2 = st.columns([1, 2])
     with col1:

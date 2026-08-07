@@ -296,21 +296,16 @@ __pycache__/
 ## Limitations
 
 - This is an analytics project, not a real lending decision system.
-- `customer_id` is synthetic because the original member identifier is not available.
-- Logistic regression is a good baseline, but stronger models could probably improve performance.
+- `customer_id` is synthetic and set equal to `loan_id`, because the Lending Club
+  dataset scrubs the real borrower identifier (`member_id`) for privacy. This means
+  every "customer" in this project has exactly one loan — it is a 1:1 relationship,
+  not a true 1:many customer-to-loans relationship. The schema is still split into
+  `customers` / `loans` / `loan_status` tables to mirror how a real banking data
+  warehouse is normalized and to practice multi-table joins, but this dataset
+  cannot support genuine repeat-customer or customer-lifetime-value analysis.
+- Logistic regression is a baseline, but stronger models could probably improve performance.
 - The prediction probabilities would need more validation and calibration before any real-world use.
 
-## Possible Improvements
-
-Things I would add next:
-
-- Model performance charts inside the dashboard
-- More detailed feature importance views
-- Date range and loan status filters
-- Indexes on the SQLite tables for faster queries
-- Tests for the ETL output and database schema
-- A model comparison notebook or script
-- Probability calibration for better risk estimates
 
 ## Summary
 
